@@ -290,8 +290,9 @@ fn is_secret_token_char(b: u8) -> bool {
 }
 
 fn is_likely_high_entropy_secret(token: &[u8]) -> bool {
-    // Excluir símbolos mangled de Rust/C++ (_ZN, RNv, __imp) o cadenas puramente hexadecimales (hashes públicos)
+    // Excluir símbolos mangled de Rust v0/legacy y C++ (_R, _RNv, _ZN, RNv, __imp) o cadenas puramente hexadecimales (hashes públicos)
     if token.starts_with(b"_ZN")
+        || token.starts_with(b"_R")
         || token.starts_with(b"RNv")
         || token.starts_with(b"__")
         || token.iter().all(|b| b.is_ascii_hexdigit())
@@ -776,6 +777,12 @@ mod tests {
         assert_eq!(res.entropy_secrets.len(), 1);
         assert_eq!(res.entropy_secrets[0].masked_preview, "aB3d...cE6g");
         assert_eq!(res.entropy_secrets[0].offset, 128);
+        assert!(
+            !is_likely_high_entropy_secret(
+                b"_RNvNtCs1234567890ab_4core3str11validations12run_utf8_val"
+            ),
+            "Rust v0 mangled symbols (_RNv*) must never trigger BG007"
+        );
     }
 
     #[test]
